@@ -1530,6 +1530,46 @@ async fn windows_resolve_command() {
     .await;
 }
 
+#[cfg(windows)]
+#[tokio::test]
+async fn windows_execute_long_path() {
+  use std::os::windows::ffi::OsStrExt;
+
+  let mut test = TestBuilder::new();
+  let cwd = test.temp_dir_path();
+  let mut directory = cwd.clone();
+  while directory
+    .join("long-path-test.exe")
+    .as_os_str()
+    .encode_wide()
+    .count()
+    < 280
+  {
+    directory.push("long executable path with spaces");
+  }
+  std::fs::create_dir_all(&directory).unwrap();
+  let executable = directory.join("long-path-test.exe");
+  std::fs::copy(std::env::current_exe().unwrap(), &executable).unwrap();
+
+  // Listing just this test exercises the copied executable without running it
+  // recursively. Keep the shell's cwd short to isolate the executable path.
+  let args = "--list --exact --format terse windows_execute_long_path";
+  let expected = "windows_execute_long_path: test\n";
+  test
+    .command(&format!("\"$LONG_EXE\" {args}"))
+    .env_var("LONG_EXE", executable.to_str().unwrap())
+    .assert_stdout(expected)
+    .run()
+    .await;
+
+  TestBuilder::new()
+    .command(&format!("long-path-test {args}"))
+    .env_var("PATH", directory.to_str().unwrap())
+    .assert_stdout(expected)
+    .run()
+    .await;
+}
+
 #[tokio::test]
 async fn custom_command() {
   // not cross platform, but still allow this
