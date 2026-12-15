@@ -6,6 +6,7 @@ pub use commands::ShellCommand;
 pub use commands::ShellCommandContext;
 pub use execute::execute;
 pub use execute::execute_with_pipes;
+pub use execute::execute_with_pipes_and_state;
 pub use types::EnvChange;
 pub use types::ExecuteResult;
 pub use types::FutureExecuteResult;

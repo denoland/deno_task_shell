@@ -82,6 +82,50 @@ pub async fn execute(
   .await
 }
 
+/// Executes a `SequentialList` of commands in a deno_task_shell environment with a pre-existing
+/// [`ShellState`].
+///
+/// This function accepts a list of commands, a mutable pre-existing shell state and pipes for
+/// STDIN, STDOUT and STDERR. It calls `execute_sequential_list` with the provided list, state
+/// and pipes.
+///
+/// # Arguments
+/// * `list` - A `SequentialList` of commands to execute.
+/// * `state` - A pre-existing mutable shell state.
+/// * `stdin` - A reader for the standard input stream.
+/// * `stdout` - A writer for the standard output stream.
+/// * `stderr` - A writer for the standard error stream.
+///
+/// # Returns
+/// The exit code of the command execution.
+pub async fn execute_with_pipes_and_state(
+  list: SequentialList,
+  state: &mut ShellState,
+  stdin: ShellPipeReader,
+  stdout: ShellPipeWriter,
+  stderr: ShellPipeWriter,
+) -> i32 {
+  let result = execute_sequential_list(
+    list,
+    state.clone(),
+    stdin,
+    stdout,
+    stderr,
+    AsyncCommandBehavior::Wait,
+  )
+  .await;
+
+  state.set_kill_signal(Default::default());
+
+  match result {
+    ExecuteResult::Exit(code, _) => code,
+    ExecuteResult::Continue(exit_code, changes, _) => {
+      state.apply_changes(&changes);
+      exit_code
+    }
+  }
+}
+
 /// Executes a `SequentialList` of commands with specified input and output pipes.
 ///
 /// This function accepts a list of commands, a shell state, and pipes for standard input, output, and error.

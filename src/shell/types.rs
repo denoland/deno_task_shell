@@ -117,6 +117,10 @@ impl ShellState {
     result
   }
 
+  pub fn set_kill_signal(&mut self, signal: KillSignal) {
+    self.kill_signal = signal;
+  }
+
   pub fn cwd(&self) -> &PathBuf {
     &self.cwd
   }
